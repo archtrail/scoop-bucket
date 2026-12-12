@@ -1,0 +1,30 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          Invoke-RestMethod https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\install-scoop.ps1"
+          & "$env:RUNNER_TEMP\install-scoop.ps1" -RunAsAdmin
+          Join-Path (Resolve-Path ~) 'scoop\shims' >> $env:GITHUB_PATH
+
+      - name: Install archtrail from this bucket and run it
+        shell: pwsh
+        run: |
+          scoop install .\bucket\archtrail.json
+          $version = (Get-Content bucket\archtrail.json | ConvertFrom-Json).version
+          $installed = archtrail --version
+          if ($LASTEXITCODE -ne 0 -or $installed -ne $version) { throw "archtrail --version: $installed, expected $version" }

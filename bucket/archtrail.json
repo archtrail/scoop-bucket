@@ -1,0 +1,33 @@
+{
+    "version": "0.7.0",
+    "description": "Review architecture changes like code: diagrams, visual diffs in pull requests, one catalog.",
+    "homepage": "https://archtrail.github.io/archtrail/",
+    "license": "Apache-2.0",
+    "notes": [
+        "Mermaid, D2, Structurizr and draw.io diagrams need nothing else.",
+        "To render PlantUML on this machine: scoop install plantuml, then set PLANTUML_JAR to its plantuml.jar,",
+        "or use a Kroki server you run: https://archtrail.github.io/archtrail/p/guides-rendering.html"
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/archtrail/archtrail/releases/download/v0.7.0/archtrail-0.7.0-win-x64.zip",
+            "hash": "0fa823804ff3106c7f6ff863e990f2c539f6b9baf5e7b3691ba88776b83c9272",
+            "extract_dir": "archtrail-0.7.0-win-x64"
+        }
+    },
+    "bin": "bin\\archtrail.cmd",
+    "checkver": {
+        "github": "https://github.com/archtrail/archtrail"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/archtrail/archtrail/releases/download/v$version/archtrail-$version-win-x64.zip",
+                "extract_dir": "archtrail-$version-win-x64"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    }
+}

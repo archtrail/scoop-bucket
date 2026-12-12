@@ -1,0 +1,50 @@
+# Moves the manifest to the latest archtrail release with Scoop's own checkver: every six
+# hours, on demand, or when archtrail/archtrail sends a repository_dispatch "release". It
+# installs the new manifest before committing it.
+name: Update
+
+on:
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [release]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Scoop
+        shell: pwsh
+        run: |
+          Invoke-RestMethod https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\install-scoop.ps1"
+          & "$env:RUNNER_TEMP\install-scoop.ps1" -RunAsAdmin
+          Join-Path (Resolve-Path ~) 'scoop\shims' >> $env:GITHUB_PATH
+
+      - name: Update, test and commit the manifest
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # checkver reads the GitHub API
+        run: |
+          $checkver = Join-Path (Resolve-Path ~) 'scoop\apps\scoop\current\bin\checkver.ps1'
+          & $checkver -App archtrail -Dir bucket -Update
+          git diff --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Output 'Already current'; exit 0 }
+
+          scoop install .\bucket\archtrail.json
+          $version = (Get-Content bucket\archtrail.json | ConvertFrom-Json).version
+          if ((archtrail --version) -ne $version) { throw "archtrail --version is not $version" }
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -s -am "archtrail $version"
+          git push
